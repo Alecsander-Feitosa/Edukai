@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-8 pb-10">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div>
+            <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Trilhas de Aprendizagem</h1>
+            <p class="text-slate-500 mt-1">Gerencie os caminhos de aprendizado contínuo para seus alunos.</p>
+        </div>
+    </div>
+
+    {% if not trilhas %}
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center">
+        <h3 class="text-lg font-bold text-slate-900 mb-2">Nenhuma Trilha Disponível</h3>
+        <p class="text-slate-500 text-sm">Não há trilhas ativas na sua instituição no momento.</p>
+    </div>
+    {% else %}
+        {% for trilha in trilhas %}
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-6">
+            <div class="p-6 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-{{ trilha.disciplina.cor }}-500"></span>
+                        {{ trilha.nome }}
+                    </h2>
+                    <p class="text-sm text-slate-500 mt-1">Disciplina: <strong>{{ trilha.disciplina.nome }}</strong></p>
+                </div>
+                <button onclick="openModal('{{ trilha.id }}')" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 px-4 rounded-lg shadow-sm transition-colors flex items-center gap-2 text-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    Nova Etapa
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                {% if trilha.etapas %}
+                    {% for etapa in trilha.etapas|sort(attribute='ordem') %}
+                    <div class="flex items-start gap-4 p-4 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors">
+                        <div class="w-10 h-10 shrink-0 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg">
+                            {{ etapa.ordem }}
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-slate-800">{{ etapa.titulo }}</h4>
+                            {% if etapa.conteudo_teorico %}
+                            <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ etapa.conteudo_teorico }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="shrink-0 text-right">
+                            {% if etapa.exercicio %}
+                            <span class="inline-block bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-bold px-2 py-1 rounded">
+                                Exercício Vinculado
+                            </span>
+                            {% else %}
+                            <span class="inline-block bg-slate-100 text-slate-500 text-xs font-bold px-2 py-1 rounded">
+                                Somente Teoria
+                            </span>
+                            {% endif %}
+                            {% if etapa.is_reforco %}
+                            <p class="text-[10px] text-amber-600 font-bold uppercase mt-1">Reforço de IA</p>
+                            {% endif %}
+                            
+                            <button onclick="openModalLiberar('{{ etapa.id }}', '{{ etapa.titulo|escape }}')" class="mt-3 inline-flex items-center gap-1 bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path></svg>
+                                Liberar p/ Turma
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-slate-500 text-sm text-center py-4">Esta trilha ainda não possui etapas. Adicione a primeira!</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% endif %}
+
+</div>
+
+<!-- Modal Nova Etapa -->
+<div id="modal-etapa" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden my-8">
+        <!-- Header + Tabs -->
+        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold text-slate-900">Nova Etapa na Trilha</h3>
+                <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">✕</button>
+            </div>
+            <div class="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit">
+                <button type="button" onclick="switchModalTab('manual')" id="tab-manual"
+                    class="modal-tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm">
+                    ✏️ Manual
+                </button>
+                <button type="button" onclick="switchModalTab('ia')" id="tab-ia"
+                    class="modal-tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-500 hover:text-slate-700">
+                    ✨ Gerar com IA
+                </button>
+            </div>
+        </div>
+
+        <!-- Aba: Manual -->
+        <div id="tab-content-manual">
+            <form action="/dashboard/professor/trilhas/etapa/nova" method="POST">
+                <input type="hidden" name="trilha_id" id="trilha_id_manual">
+                <input type="hidden" name="gerar_ia" value="0">
+                <div class="p-6 space-y-4 max-h-[65vh] overflow-y-auto">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Título da Etapa <span class="text-rose-500">*</span></label>
+                        <input type="text" name="titulo" required placeholder="Ex: Introdução à Fatoração" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Conteúdo Teórico <span class="text-slate-400 font-normal">(opcional)</span></label>
+                        <textarea name="conteudo_teorico" rows="4" placeholder="Explicação para o aluno..." class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Vincular Exercício Existente <span class="text-slate-400 font-normal">(opcional)</span></label>
+                        <select name="exercicio_id" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800">
+                            <option value="">Nenhum (Somente teoria)</option>
+                            {% for ex in exercicios %}
+                                <option value="{{ ex.id }}">{{ ex.titulo }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Mídia Adicional <span class="text-slate-400 font-normal">(opcional)</span></label>
+                        <div class="space-y-2">
+                            <input type="url" name="video_url" placeholder="URL do Vídeo (YouTube, Vimeo)" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800">
+                            <input type="url" name="pdf_url" placeholder="URL do PDF" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800">
+                            <input type="url" name="imagem_url" placeholder="URL da Imagem" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800">
+                        </div>
+                    </div>
+                </div>
+                <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200 rounded-lg">Cancelar</button>
+                    <button type="submit" class="px-4 py-2.5 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm">Adicionar Etapa</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Aba: Gerar com IA -->
+        <div id="tab-content-ia" class="hidden">
+            <form action="/dashboard/professor/trilhas/etapa/nova" method="POST">
+                <input type="hidden" name="trilha_id" id="trilha_id_ia">
+                <input type="hidden" name="gerar_ia" value="1">
+                <div class="p-6 space-y-5">
+                    <div class="bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-100 rounded-2xl p-5 text-center">
+                        <div class="text-4xl mb-2">🤖</div>
+                        <h4 class="font-bold text-slate-900 mb-1">IA Gera Teoria e Exercícios</h4>
+                        <p class="text-slate-500 text-sm">A IA criará um pequeno conteúdo teórico e uma lista de 5 questões baseada no tema.</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Tema da Etapa <span class="text-rose-500">*</span></label>
+                        <input type="text" name="tema_ia" required placeholder="Ex: Equações de 2º Grau" class="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 text-slate-800 font-medium">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Turma (Para análise do nível) <span class="text-slate-400 font-normal">(opcional)</span></label>
+                        <select name="turma_id_ia" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-indigo-400 text-slate-800">
+                            <option value="">Geral</option>
+                            {% for t in turmas %}<option value="{{ t.id }}">{{ t.nome }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200 rounded-lg">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 rounded-lg shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        Gerar e Publicar com IA ✨
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Liberar Etapa -->
+<div id="modal-liberar-etapa" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+        <form id="form-liberar-etapa" method="POST">
+            <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-slate-900">Liberar Bloco</h3>
+                <button type="button" onclick="closeModalLiberar()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">✕</button>
+            </div>
+            <div class="p-6">
+                <p class="text-sm text-slate-500 mb-4">Escolha a turma para a qual deseja liberar o bloco: <strong id="liberar-etapa-titulo" class="text-slate-800"></strong></p>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Turma</label>
+                    <select name="turma_id" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800">
+                        <option value="">— Selecione a Turma —</option>
+                        {% for t in turmas %}
+                            <option value="{{ t.id }}">{{ t.nome }} ({{ t.serie }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+                <button type="button" onclick="closeModalLiberar()" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200 rounded-lg">Cancelar</button>
+                <button type="submit" class="px-4 py-2.5 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path></svg>
+                    Confirmar Liberação
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openModal(trilhaId) {
+    document.getElementById('trilha_id_manual').value = trilhaId;
+    document.getElementById('trilha_id_ia').value = trilhaId;
+    document.getElementById('modal-etapa').classList.remove('hidden');
+}
+
+function closeModal() {
+    document.getElementById('modal-etapa').classList.add('hidden');
+}
+
+function switchModalTab(tab) {
+    const tabs = ['manual', 'ia'];
+    tabs.forEach(t => {
+        document.getElementById('tab-content-' + t).classList.add('hidden');
+        const btn = document.getElementById('tab-' + t);
+        btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+        btn.classList.add('text-slate-500');
+    });
+    document.getElementById('tab-content-' + tab).classList.remove('hidden');
+    const activeBtn = document.getElementById('tab-' + tab);
+    activeBtn.classList.remove('text-slate-500');
+    activeBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+}
+
+function openModalLiberar(etapaId, titulo) {
+    document.getElementById('liberar-etapa-titulo').innerText = titulo;
+    document.getElementById('form-liberar-etapa').action = '/dashboard/professor/trilhas/etapa/' + etapaId + '/liberar';
+    document.getElementById('modal-liberar-etapa').classList.remove('hidden');
+}
+
+function closeModalLiberar() {
+    document.getElementById('modal-liberar-etapa').classList.add('hidden');
+}
+</script>
+{% endblock %}

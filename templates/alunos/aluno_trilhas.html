@@ -1,0 +1,153 @@
+{% extends "alunos/base_aluno.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto p-8">
+    <div class="flex justify-between items-end mb-10">
+        <div>
+            {% if trilha %}
+            <h1 class="text-4xl font-black text-slate-900 tracking-tight">{{ trilha.nome }} 🗺️</h1>
+            <p class="text-slate-500 font-bold mt-1 text-lg">Segue o caminho gerado pela IA para dominares a disciplina.</p>
+            {% else %}
+            <h1 class="text-4xl font-black text-slate-900 tracking-tight">Suas Trilhas 🗺️</h1>
+            <p class="text-slate-500 font-bold mt-1 text-lg">Nenhuma trilha encontrada para você ainda.</p>
+            {% endif %}
+        </div>
+        <div class="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-4">
+            <span class="text-xs font-black text-slate-400 uppercase tracking-widest">Domínio Global</span>
+            <div class="w-32 bg-slate-100 h-3 rounded-full overflow-hidden">
+                <div class="bg-{{ cor_trilha }}-600 h-full" style="width: {{ progresso_total }}%"></div>
+            </div>
+            <span class="font-black text-{{ cor_trilha }}-600">{{ progresso_total }}%</span>
+        </div>
+    </div>
+
+    <div class="flex gap-3 mb-10 overflow-x-auto pb-4">
+        {% for d in disciplinas %}
+        {% if trilha and trilha.disciplina_id == d.id %}
+        <button class="bg-{{ d.cor }}-600 text-white px-6 py-3 rounded-2xl font-black shadow-lg shadow-{{ d.cor }}-200 shrink-0">{{ d.nome }}</button>
+        {% else %}
+        <button class="bg-white text-slate-500 px-6 py-3 rounded-2xl font-bold border border-slate-100 hover:bg-slate-50 shrink-0">{{ d.nome }}</button>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    {% if trilha and etapas %}
+    <div class="space-y-12 relative before:absolute before:inset-0 before:ml-12 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-1 before:bg-slate-200">
+        {% for etapa in etapas %}
+            {% if etapa.status == 'concluida' %}
+            <div class="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                <div class="flex items-center justify-center w-24 h-24 rounded-[2rem] border-8 border-slate-50 bg-emerald-500 text-white shadow-xl shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10 transition-transform hover:scale-110">
+                    <span class="text-3xl">✅</span>
+                </div>
+                <div class="w-[calc(100%-8rem)] md:w-[calc(50%-4rem)] p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-sm">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-[10px] font-black bg-emerald-100 text-emerald-600 px-3 py-1 rounded-full uppercase">Dominado</span>
+                        <span class="text-xs font-bold text-slate-400">Etapa {{ etapa.ordem|int }}</span>
+                    </div>
+                    <h4 class="text-xl font-black text-slate-800">{{ etapa.titulo }}</h4>
+                    {% if etapa.bncc and etapa.bncc != 'N/A' %}
+                    <span class="inline-flex mt-1 bg-indigo-50 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider items-center gap-1 border border-indigo-100">
+                        BNCC: {{ etapa.bncc }}
+                    </span>
+                    {% endif %}
+                    <p class="text-slate-500 text-sm mt-2">{{ etapa.conteudo_teorico }}</p>
+                    
+                    {% if etapa.video_url or etapa.pdf_url or etapa.imagem_url or etapa.exercicio_id %}
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        {% if etapa.exercicio_id %}
+                        <a href="/aluno/exercicio/{{ etapa.exercicio_id }}" class="inline-flex items-center gap-2 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-4 py-2 rounded-xl text-xs font-bold transition-colors shadow-sm">
+                            📝 Rever Exercício
+                        </a>
+                        {% endif %}
+                        {% if etapa.video_url %}
+                        <a href="{{ etapa.video_url }}" target="_blank" class="inline-flex items-center gap-2 bg-rose-50 text-rose-600 hover:bg-rose-100 px-4 py-2 rounded-xl text-xs font-bold transition-colors">
+                            ▶️ Assistir Vídeo
+                        </a>
+                        {% endif %}
+                        {% if etapa.pdf_url %}
+                        <a href="{{ etapa.pdf_url }}" target="_blank" class="inline-flex items-center gap-2 bg-blue-50 text-blue-600 hover:bg-blue-100 px-4 py-2 rounded-xl text-xs font-bold transition-colors">
+                            📄 Abrir PDF
+                        </a>
+                        {% endif %}
+                        {% if etapa.imagem_url %}
+                        <a href="{{ etapa.imagem_url }}" target="_blank" class="inline-flex items-center gap-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 px-4 py-2 rounded-xl text-xs font-bold transition-colors">
+                            🖼️ Ver Imagem
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% elif etapa.status == 'cursando' or etapa.status == 'retido' %}
+            <div class="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                <div class="flex items-center justify-center w-24 h-24 rounded-[2rem] border-8 border-{{ cor_trilha }}-50 bg-{{ cor_trilha }}-600 text-white shadow-2xl shadow-{{ cor_trilha }}-200 shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10 animate-pulse">
+                    <span class="text-3xl font-black">{{ etapa.ordem|int }}</span>
+                </div>
+                <div class="w-[calc(100%-8rem)] md:w-[calc(50%-4rem)] p-8 rounded-[2.5rem] bg-white border-4 border-{{ cor_trilha }}-600 shadow-xl">
+                    <div class="flex justify-between items-start mb-4">
+                        {% if etapa.is_reforco %}
+                        <span class="text-[10px] font-black bg-amber-100 text-amber-600 px-3 py-1 rounded-full uppercase">Reforço IA 🤖</span>
+                        {% else %}
+                        <span class="text-[10px] font-black bg-{{ cor_trilha }}-100 text-{{ cor_trilha }}-600 px-3 py-1 rounded-full uppercase">Em Progresso</span>
+                        {% endif %}
+                        <span class="text-xs font-bold text-slate-400">Etapa {{ etapa.ordem|int }}</span>
+                    </div>
+                    <h4 class="text-xl font-black text-slate-800">{{ etapa.titulo }}</h4>
+                    {% if etapa.bncc and etapa.bncc != 'N/A' %}
+                    <span class="inline-flex mt-1 bg-indigo-50 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider items-center gap-1 border border-indigo-100">
+                        BNCC: {{ etapa.bncc }}
+                    </span>
+                    {% endif %}
+                    <p class="text-slate-500 text-sm mt-2 mb-4">{{ etapa.conteudo_teorico }}</p>
+                    
+                    {% if etapa.video_url or etapa.pdf_url or etapa.imagem_url or etapa.exercicio_id %}
+                    <div class="mt-4 mb-6 flex flex-wrap gap-2">
+                        {% if etapa.exercicio_id %}
+                        <a href="/aluno/exercicio/{{ etapa.exercicio_id }}" class="inline-flex items-center gap-2 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-4 py-2 rounded-xl text-xs font-bold transition-colors shadow-sm">
+                            📝 Fazer Exercício
+                        </a>
+                        {% endif %}
+                        {% if etapa.video_url %}
+                        <a href="{{ etapa.video_url }}" target="_blank" class="inline-flex items-center gap-2 bg-rose-50 text-rose-600 hover:bg-rose-100 px-4 py-2 rounded-xl text-xs font-bold transition-colors shadow-sm">
+                            ▶️ Assistir Vídeo
+                        </a>
+                        {% endif %}
+                        {% if etapa.pdf_url %}
+                        <a href="{{ etapa.pdf_url }}" target="_blank" class="inline-flex items-center gap-2 bg-blue-50 text-blue-600 hover:bg-blue-100 px-4 py-2 rounded-xl text-xs font-bold transition-colors shadow-sm">
+                            📄 Abrir PDF
+                        </a>
+                        {% endif %}
+                        {% if etapa.imagem_url %}
+                        <a href="{{ etapa.imagem_url }}" target="_blank" class="inline-flex items-center gap-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 px-4 py-2 rounded-xl text-xs font-bold transition-colors shadow-sm">
+                            🖼️ Ver Imagem
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <a href="/aluno/tutor" class="bg-{{ cor_trilha }}-600 text-white px-6 py-3 rounded-2xl font-black shadow-lg shadow-{{ cor_trilha }}-100 inline-block">Continuar Trilha 🚀</a>
+                </div>
+            </div>
+            {% else %}
+            <div class="relative flex items-center justify-center md:justify-normal md:odd:flex-row-reverse group opacity-40 grayscale">
+                 <div class="flex items-center justify-center w-24 h-24 rounded-[2rem] border-8 border-slate-50 bg-slate-300 text-white shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
+                    <span class="text-3xl">🔒</span>
+                </div>
+                <div class="w-[calc(100%-8rem)] md:w-[calc(50%-4rem)] p-8 rounded-[2.5rem] bg-white border border-slate-100">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-[10px] font-black bg-slate-100 text-slate-600 px-3 py-1 rounded-full uppercase">Bloqueada</span>
+                        <span class="text-xs font-bold text-slate-400">Etapa {{ etapa.ordem|int }}</span>
+                    </div>
+                    <h4 class="text-xl font-black text-slate-400">{{ etapa.titulo }}</h4>
+                    {% if etapa.status == 'bloqueada_prof' %}
+                    <p class="text-slate-400 text-xs font-bold mt-1">Aguardando liberação do professor.</p>
+                    {% else %}
+                    <p class="text-slate-400 text-xs font-bold mt-1">Conclua a etapa anterior para desbloquear.</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

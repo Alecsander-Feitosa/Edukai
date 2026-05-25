@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-8 pb-10">
+    <div class="flex items-center gap-4 mb-6">
+        <a href="/dashboard/professor" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+        </a>
+        <div>
+            <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Editar Exercício</h1>
+            <p class="text-slate-500 mt-1">Atualize as perguntas e o gabarito.</p>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <form action="/dashboard/professor/exercicio/{{ exercicio.id }}/editar" method="POST">
+            <div class="p-8 space-y-6">
+                <!-- Informações Básicas -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-2">Informações Básicas</h3>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Título</label>
+                        <input type="text" name="titulo" required value="{{ exercicio.titulo }}" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800">
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">Disciplina</label>
+                            <select name="disciplina_id" required class="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800">
+                                {% for d in disciplinas %}
+                                <option value="{{ d.id }}" {% if exercicio.disciplina_id == d.id %}selected{% endif %}>{{ d.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">Data de Entrega</label>
+                            <input type="date" name="data_entrega" value="{{ exercicio.data_entrega.strftime('%Y-%m-%d') if exercicio.data_entrega else '' }}" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Vale para Nota?</label>
+                        <div class="flex items-center gap-4">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="vale_pontos" value="1" {% if exercicio.vale_pontos %}checked{% endif %} class="accent-emerald-600">
+                                <span class="text-sm font-medium text-slate-700">🏆 Sim</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="vale_pontos" value="0" {% if not exercicio.vale_pontos %}checked{% endif %} class="accent-slate-400">
+                                <span class="text-sm font-medium text-slate-500">🎯 Prática</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Questões -->
+                <div class="space-y-4 pt-4 border-t border-slate-100">
+                    <h3 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-2">Questões</h3>
+                    <div id="questoes-container" class="space-y-4">
+                        {% set q_json = exercicio.questoes %}
+                        <script>
+                            // Parseia as questões para inicializar o JS
+                            window.questoesIniciais = {{ q_json|safe }};
+                        </script>
+                    </div>
+                    <button type="button" onclick="addQuestao(null)" class="text-blue-600 text-sm font-bold hover:underline py-2 px-4 rounded-lg hover:bg-blue-50 transition-colors">+ Adicionar questão</button>
+                </div>
+            </div>
+
+            <div class="px-8 py-5 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+                <a href="/dashboard/professor" class="px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200 rounded-lg transition-colors">Cancelar</a>
+                <button type="submit" class="px-6 py-2.5 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm flex items-center gap-2">
+                    Salvar Alterações
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let questaoCount = 0;
+
+function toggleTipoQuestao(i) {
+    const tipo = document.getElementById('tipo_' + i).value;
+    if (tipo === 'aberta') {
+        document.getElementById('multipla_' + i).classList.add('hidden');
+        document.getElementById('aberta_' + i).classList.remove('hidden');
+    } else {
+        document.getElementById('multipla_' + i).classList.remove('hidden');
+        document.getElementById('aberta_' + i).classList.add('hidden');
+    }
+}
+
+async function gerarRespostaIa(i) {
+    const pergunta = document.getElementById('pergunta_' + i).value;
+    if (!pergunta) { alert("Digite a pergunta primeiro."); return; }
+    const btn = document.getElementById('btn_gerar_' + i);
+    btn.innerHTML = 'Gerando...';
+    btn.disabled = true;
+    try {
+        const formData = new FormData();
+        formData.append('pergunta', pergunta);
+        const res = await fetch('/api/gerar-resposta-esperada', { method: 'POST', body: formData });
+        const data = await res.json();
+        document.getElementById('resposta_esperada_' + i).value = data.resposta;
+    } catch(e) { alert("Erro ao gerar."); }
+    btn.innerHTML = '✨ Gerar Resposta';
+    btn.disabled = false;
+}
+
+function removeQuestao(i) {
+    document.getElementById('bloco_questao_' + i).remove();
+}
+
+function addQuestao(qData = null) {
+    const i = questaoCount++;
+    const isAberta = qData && qData.tipo === 'aberta';
+    const multiplaHidden = isAberta ? 'hidden' : '';
+    const abertaHidden = isAberta ? '' : 'hidden';
+
+    let html = `
+    <div id="bloco_questao_${i}" class="questao-block space-y-3 p-5 bg-slate-50 rounded-xl border border-slate-200 relative">
+        <button type="button" onclick="removeQuestao(${i})" class="absolute top-4 right-4 text-slate-400 hover:text-rose-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+        </button>
+        <div class="flex items-center justify-between mb-1 pr-8">
+            <label class="text-xs font-bold text-slate-500 uppercase">Questão ${i+1}</label>
+            <select name="tipo_${i}" id="tipo_${i}" onchange="toggleTipoQuestao(${i})" class="px-2 py-1 bg-white border border-slate-200 rounded text-xs font-semibold text-slate-700 outline-none focus:border-blue-400">
+                <option value="multipla_escolha" ${!isAberta ? 'selected' : ''}>Múltipla Escolha</option>
+                <option value="aberta" ${isAberta ? 'selected' : ''}>Pergunta Aberta</option>
+            </select>
+        </div>
+        
+        <input type="text" name="pergunta[]" id="pergunta_${i}" required placeholder="Digite a pergunta" value="${qData ? (qData.pergunta || '').replace(/"/g, '&quot;') : ''}" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800 font-medium">
+        
+        <div id="multipla_${i}" class="space-y-3 ${multiplaHidden}">
+            <div class="grid grid-cols-2 gap-3">
+                <input type="text" name="opcao_${i}_0" placeholder="Opção A" value="${qData && qData.opcoes ? (qData.opcoes[0] || '').replace(/"/g, '&quot;') : ''}" class="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800">
+                <input type="text" name="opcao_${i}_1" placeholder="Opção B" value="${qData && qData.opcoes ? (qData.opcoes[1] || '').replace(/"/g, '&quot;') : ''}" class="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800">
+                <input type="text" name="opcao_${i}_2" placeholder="Opção C" value="${qData && qData.opcoes ? (qData.opcoes[2] || '').replace(/"/g, '&quot;') : ''}" class="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800">
+                <input type="text" name="opcao_${i}_3" placeholder="Opção D" value="${qData && qData.opcoes ? (qData.opcoes[3] || '').replace(/"/g, '&quot;') : ''}" class="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500 text-slate-800">
+            </div>
+            <select name="correta_${i}" class="px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm outline-none text-slate-800 w-full focus:border-blue-500">
+                <option value="0" ${qData && qData.correta === 0 ? 'selected' : ''}>Correta: A</option>
+                <option value="1" ${qData && qData.correta === 1 ? 'selected' : ''}>Correta: B</option>
+                <option value="2" ${qData && qData.correta === 2 ? 'selected' : ''}>Correta: C</option>
+                <option value="3" ${qData && qData.correta === 3 ? 'selected' : ''}>Correta: D</option>
+            </select>
+        </div>
+        
+        <div id="aberta_${i}" class="${abertaHidden} space-y-2 mt-2">
+            <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-slate-600">Resposta Esperada (Gabarito)</label>
+                <button type="button" id="btn_gerar_${i}" onclick="gerarRespostaIa(${i})" class="text-xs bg-indigo-50 text-indigo-700 font-bold px-2 py-1.5 rounded hover:bg-indigo-100 transition-colors shadow-sm">✨ Gerar Resposta</button>
+            </div>
+            <textarea name="resposta_esperada_${i}" id="resposta_esperada_${i}" rows="3" placeholder="Digite o que se espera que o aluno responda..." class="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-indigo-400 text-slate-800 leading-relaxed">${qData && qData.resposta_esperada ? qData.resposta_esperada : ''}</textarea>
+        </div>
+    </div>`;
+    document.getElementById('questoes-container').insertAdjacentHTML('beforeend', html);
+}
+
+// Inicializar
+window.onload = function() {
+    if (window.questoesIniciais && window.questoesIniciais.length > 0) {
+        window.questoesIniciais.forEach(q => addQuestao(q));
+    } else {
+        addQuestao(null);
+    }
+}
+</script>
+{% endblock %}

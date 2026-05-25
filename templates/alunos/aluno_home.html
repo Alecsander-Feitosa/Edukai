@@ -1,0 +1,137 @@
+{% extends "alunos/base_aluno.html" %}
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    
+    <!-- Topbar Mobile / Stats -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10 pt-4">
+        <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-full bg-slate-800 flex items-center justify-center text-lg font-bold text-white border-2 border-slate-200 shadow-sm">
+                {{ aluno.nome[:2].upper() }}
+            </div>
+            <div>
+                <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Olá, {{ aluno.nome.split(' ')[0] }}</h1>
+                <p class="text-slate-500 mt-1">Pronto para continuar seus estudos?</p>
+            </div>
+        </div>
+        
+        <div class="flex gap-3">
+            <div class="bg-{{ aluno.liga.cor }}-50 border border-{{ aluno.liga.cor }}-200 px-4 py-2.5 rounded-xl font-bold text-{{ aluno.liga.cor }}-700 flex items-center gap-2 shadow-sm cursor-help" title="{{ aluno.pontos }} pontos. Faltam {{ aluno.liga.proxima - aluno.pontos if aluno.liga.proxima else 0 }} para a próxima liga!">
+                <span>{{ aluno.liga.icone }} Liga {{ aluno.liga.nome }}</span>
+            </div>
+            <div class="bg-white border border-slate-200 px-4 py-2.5 rounded-xl font-semibold text-slate-700 flex items-center gap-2 shadow-sm">
+                <svg class="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"></path></svg>
+                <span>{{ aluno.ofensiva }} dias</span>
+            </div>
+            <div class="bg-white border border-slate-200 px-4 py-2.5 rounded-xl font-semibold text-slate-700 flex items-center gap-2 shadow-sm">
+                <span class="text-amber-500">🪙</span>
+                <span>{{ aluno.pontos }} <span class="text-xs uppercase text-slate-400 ml-1">{{ config.nome_pontos }}</span></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Banner Principal + Meta -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="md:col-span-2 relative group cursor-pointer bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col md:flex-row items-center hover:border-blue-300 transition-colors">
+            <div class="p-8 flex-1">
+                {% if pendentes > 0 %}
+                <div class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide mb-4 border border-amber-100">
+                    <span class="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse"></span> {{ pendentes }} Pendente{{ 's' if pendentes > 1 }}
+                </div>
+                <h2 class="text-2xl font-bold mb-2 text-slate-900">Exercícios Pendentes</h2>
+                <p class="text-slate-500 mb-6 max-w-sm">Você tem {{ pendentes }} atividade{{ 's' if pendentes > 1 }} aguardando resolução.</p>
+                <a href="/aluno/exercicios" class="bg-slate-900 text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-slate-800 transition-colors inline-flex items-center gap-2">
+                    Ver Atividades
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </a>
+                {% else %}
+                <div class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide mb-4 border border-emerald-100">
+                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span> Tudo em dia
+                </div>
+                <h2 class="text-2xl font-bold mb-2 text-slate-900">Parabéns! 🎉</h2>
+                <p class="text-slate-500 mb-6 max-w-sm">Você completou todas as atividades pendentes. Continue assim!</p>
+                <a href="/aluno/tutor" class="bg-slate-900 text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-slate-800 transition-colors inline-flex items-center gap-2">
+                    Estudar com IA
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </a>
+                {% endif %}
+            </div>
+            <div class="w-full md:w-48 h-48 bg-slate-50 border-t md:border-t-0 md:border-l border-slate-100 flex items-center justify-center p-6">
+                <div class="text-6xl opacity-30">
+                    {% if pendentes > 0 %}📝{% else %}✅{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Widget de Progresso -->
+        <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm flex flex-col justify-center items-center text-center">
+            <div class="relative mb-4 group">
+                {% set pct = ((total_feitos / (total_feitos + pendentes) * 100) | round | int) if (total_feitos + pendentes) > 0 else 0 %}
+                {% set offset = 301.59 - (301.59 * pct / 100) %}
+                <svg class="w-28 h-28 transform -rotate-90">
+                    <circle cx="56" cy="56" r="48" stroke="currentColor" stroke-width="8" fill="transparent" class="text-slate-100" />
+                    <circle cx="56" cy="56" r="48" stroke="currentColor" stroke-width="8" fill="transparent" stroke-dasharray="301.59" stroke-dashoffset="{{ offset }}" stroke-linecap="round" class="{% if pct >= 80 %}text-emerald-500{% elif pct >= 50 %}text-blue-600{% else %}text-amber-500{% endif %}" />
+                </svg>
+                <div class="absolute inset-0 flex items-center justify-center flex-col">
+                    <span class="text-2xl font-bold text-slate-800">{{ pct }}%</span>
+                </div>
+            </div>
+            
+            <h3 class="text-lg font-bold text-slate-900">Meta Semanal</h3>
+            <p class="text-slate-500 text-sm mt-1">{{ total_feitos }} de {{ total_feitos + pendentes }} exercícios concluídos.</p>
+        </div>
+    </div>
+
+    <!-- Últimas Notas -->
+    {% if ultimas_notas %}
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-8">
+        <h3 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-4">Últimas Notas</h3>
+        <div class="flex gap-3 overflow-x-auto pb-2">
+            {% for un in ultimas_notas %}
+            <div class="shrink-0 px-5 py-3 rounded-xl border {% if un.nota >= 7 %}bg-emerald-50 border-emerald-200{% elif un.nota >= 5 %}bg-amber-50 border-amber-200{% else %}bg-rose-50 border-rose-200{% endif %}">
+                <p class="text-xs text-slate-500 font-medium truncate max-w-[120px]">{{ un.titulo }}</p>
+                <p class="text-xl font-bold {% if un.nota >= 7 %}text-emerald-600{% elif un.nota >= 5 %}text-amber-600{% else %}text-rose-600{% endif %}">{{ "%.1f"|format(un.nota) }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <a href="/aluno/exercicios" class="bg-white border border-slate-200 hover:border-slate-300 rounded-2xl p-6 flex items-center gap-4 transition-colors relative">
+            {% if pendentes > 0 %}
+            <span class="absolute top-3 right-3 w-5 h-5 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">{{ pendentes }}</span>
+            {% endif %}
+            <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            </div>
+            <span class="font-semibold text-slate-700">Atividades</span>
+        </a>
+        <a href="/aluno/trilhas" class="bg-white border border-slate-200 hover:border-slate-300 rounded-2xl p-6 flex items-center gap-4 transition-colors">
+            <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
+            </div>
+            <span class="font-semibold text-slate-700">Trilhas</span>
+        </a>
+        <a href="/aluno/desempenho" class="bg-white border border-slate-200 hover:border-slate-300 rounded-2xl p-6 flex items-center gap-4 transition-colors">
+            <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+            </div>
+            <span class="font-semibold text-slate-700">Progresso</span>
+        </a>
+        <a href="/ranking" class="bg-gradient-to-br from-amber-100 to-amber-200 border border-amber-300 hover:border-amber-400 rounded-2xl p-6 flex items-center gap-4 transition-colors shadow-sm">
+            <div class="w-10 h-10 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-inner">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
+            </div>
+            <span class="font-bold text-amber-900">Ligas</span>
+        </a>
+        <a href="/aluno/tutor" class="bg-slate-900 border border-slate-900 hover:bg-slate-800 rounded-2xl p-6 flex items-center gap-4 transition-colors">
+            <div class="w-10 h-10 rounded-lg bg-white/10 text-white flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+            </div>
+            <span class="font-semibold text-white">Assistente</span>
+        </a>
+    </div>
+
+</div>
+{% endblock %}

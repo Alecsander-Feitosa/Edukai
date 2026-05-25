@@ -1,0 +1,210 @@
+{% extends "alunos/base_aluno.html" %}
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<div class="h-full flex flex-col max-w-4xl mx-auto md:p-4">
+    <div class="flex-1 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden relative">
+        
+        <div class="bg-white border-b border-slate-200 p-5 md:p-6 flex items-center justify-between z-10">
+            <div class="flex items-center gap-4">
+                <div class="relative">
+                    <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center text-xl border border-blue-100">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                    </div>
+                    <div class="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full"></div>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 text-lg">Assistente de Estudo</h3>
+                    <p class="text-slate-500 text-xs font-medium flex items-center gap-1.5 mt-0.5">
+                        <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span> Online agora
+                    </p>
+                </div>
+            </div>
+            <div class="flex gap-2 text-slate-400">
+                <button onclick="clearChat()" class="w-10 h-10 hover:bg-slate-50 rounded-lg flex items-center justify-center transition-colors" title="Limpar conversa">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6" id="chat-container">
+            <!-- Data stamp -->
+            <div class="flex justify-center">
+                <span class="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">Hoje</span>
+            </div>
+
+            {% if mensagens %}
+                {% for msg in mensagens %}
+                    {% if not msg.is_bot %}
+                        <div class="flex items-end gap-3 justify-end">
+                            <div class="bg-blue-600 text-white rounded-2xl rounded-tr-sm p-4 max-w-[85%] md:max-w-[70%] shadow-sm">
+                                <p class="text-sm">{{ msg.mensagem }}</p>
+                                <span class="text-[10px] text-blue-200 mt-2 block text-right font-medium">{{ msg.data.strftime('%H:%M') }}</span>
+                            </div>
+                            <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center border-2 border-white shadow-sm shrink-0 font-bold text-blue-600 text-xs">EU</div>
+                        </div>
+                    {% else %}
+                        <div class="flex items-end gap-3">
+                            <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center border-2 border-white shadow-sm shrink-0">
+                                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                            </div>
+                            <div class="bg-white border border-slate-200 text-slate-700 rounded-2xl rounded-tl-sm p-4 max-w-[85%] md:max-w-[70%] shadow-sm">
+                                <div class="text-sm prose prose-sm prose-slate max-w-none msg-content" data-raw="{{ msg.mensagem }}">
+                                    <!-- will be parsed by js -->
+                                </div>
+                                <span class="text-[10px] text-slate-400 mt-2 block font-medium">{{ msg.data.strftime('%H:%M') }}</span>
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            {% else %}
+                <!-- Mensagem do Bot Inicial -->
+                <div class="flex items-end gap-3">
+                    <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center border-2 border-white shadow-sm shrink-0">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                    </div>
+                    <div class="bg-white border border-slate-200 text-slate-700 rounded-2xl rounded-tl-sm p-4 max-w-[85%] md:max-w-[70%] shadow-sm">
+                        <div class="text-sm prose prose-sm prose-slate max-w-none">
+                            <p>Olá, {{ aluno.nome.split()[0] }}! 👋 Sou seu assistente de estudos. Como posso te ajudar hoje?</p>
+                            <div class="flex flex-wrap gap-2 mt-4">
+                                <button onclick="sendQuick('Me explique soma de frações com denominadores diferentes')" class="bg-slate-50 border border-slate-200 text-slate-700 text-sm font-medium px-3 py-2 rounded-lg hover:bg-slate-100 transition-colors">📐 Explicar Frações</button>
+                                <button onclick="sendQuick('Gerar exercício personalizado sobre Equações')" class="bg-blue-50 border border-blue-200 text-blue-700 text-sm font-bold px-3 py-2 rounded-lg hover:bg-blue-100 transition-colors">✨ Gerar Exercício: Equações</button>
+                                <button onclick="sendQuick('Identificar minhas maiores dificuldades e criar uma revisão')" class="bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-bold px-3 py-2 rounded-lg hover:bg-emerald-100 transition-colors">🎯 Criar Revisão Inteligente</button>
+                            </div>
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-2 block font-medium">Agora mesmo</span>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="p-4 md:p-5 bg-white border-t border-slate-200 relative z-10">
+            <form id="chat-form" onsubmit="handleSend(event)" class="flex items-center gap-3 bg-slate-50 p-1.5 rounded-xl border border-slate-200 focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-50 transition-all">
+                <input type="text" id="chat-input" placeholder="Digite sua mensagem aqui..." autocomplete="off" class="flex-1 bg-transparent border-none px-3 outline-none text-slate-700 font-medium placeholder:text-slate-400">
+                <button type="submit" id="send-btn" class="bg-blue-600 hover:bg-blue-700 text-white w-10 h-10 rounded-lg flex items-center justify-center transition-colors shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                </button>
+            </form>
+            <div class="text-center mt-3">
+                <p class="text-[11px] font-medium text-slate-400">Respostas geradas por inteligência artificial educacional.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const container = document.getElementById('chat-container');
+const input = document.getElementById('chat-input');
+
+// Funções removidas: respostas hardcoded
+
+// Parse initial messages
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll('.msg-content').forEach(el => {
+        const raw = el.getAttribute('data-raw');
+        if(raw) {
+            el.innerHTML = marked.parse(raw);
+        }
+    });
+    
+    {% if revisar_topic %}
+    setTimeout(() => {
+        sendQuick("Gostaria de revisar o conteúdo: {{ revisar_topic }}. Pode me ajudar identificando minhas dificuldades e criando alguns exercícios?");
+    }, 500);
+    {% endif %}
+});
+
+function addMessage(text, isUser) {
+    const wrapper = document.createElement('div');
+    wrapper.className = isUser 
+        ? 'flex gap-4 max-w-[90%] md:max-w-[80%] ml-auto justify-end animate-in'
+        : 'flex gap-4 max-w-[90%] md:max-w-[80%] animate-in';
+    
+    if (isUser) {
+        wrapper.innerHTML = `<div class="bg-slate-900 p-5 rounded-2xl rounded-tr-none shadow-sm text-white">
+            <p class="font-medium text-[15px] leading-relaxed">${escapeHtml(text)}</p></div>`;
+    } else {
+        const formatted = marked.parse(text);
+        wrapper.innerHTML = `<div class="w-10 h-10 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+        </div>
+        <div class="bg-white border border-slate-200 p-5 rounded-2xl rounded-tl-none shadow-sm text-slate-700">
+            <div class="prose prose-sm prose-slate max-w-none">${formatted}</div></div>`;
+    }
+    container.appendChild(wrapper);
+    container.scrollTop = container.scrollHeight;
+}
+
+function showTyping() {
+    const el = document.createElement('div');
+    el.id = 'typing-indicator';
+    el.className = 'flex gap-4 max-w-[85%]';
+    el.innerHTML = `<div class="w-10 h-10 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm animate-pulse">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+    </div>
+    <div class="bg-white border border-slate-200 px-5 py-4 rounded-2xl rounded-tl-none shadow-sm flex items-center gap-2">
+        <div class="flex gap-1.5"><div class="w-2 h-2 bg-slate-400 rounded-full animate-bounce"></div>
+        <div class="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style="animation-delay:0.1s"></div>
+        <div class="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style="animation-delay:0.2s"></div></div>
+    </div>`;
+    container.appendChild(el);
+    container.scrollTop = container.scrollHeight;
+}
+
+function removeTyping() {
+    const el = document.getElementById('typing-indicator');
+    if (el) el.remove();
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function handleSend(e) {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    addMessage(text, true);
+    input.value = '';
+    showTyping();
+    
+    fetch('/api/tutor', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ mensagem: text })
+    })
+    .then(response => response.json())
+    .then(data => {
+        removeTyping();
+        if(data.resposta) {
+            addMessage(data.resposta, false);
+        } else {
+            addMessage("Ocorreu um erro ao processar sua mensagem.", false);
+        }
+    })
+    .catch(error => {
+        removeTyping();
+        addMessage("Erro de conexão.", false);
+    });
+}
+
+function sendQuick(text) {
+    input.value = text;
+    handleSend(new Event('submit'));
+}
+
+function clearChat() {
+    const msgs = container.querySelectorAll('.animate-in');
+    msgs.forEach(m => m.remove());
+}
+</script>
+
+<style>
+.animate-in { animation: slideIn 0.3s ease-out; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+{% endblock %}

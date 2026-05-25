@@ -1,0 +1,249 @@
+{% extends "alunos/base_aluno.html" %}
+{% block content %}
+<style>
+    .opcao-label {
+        transition: all 0.15s ease;
+    }
+    .opcao-label:hover {
+        transform: translateX(3px);
+    }
+    .opcao-label.selecionada {
+        border-color: #3b82f6;
+        background: linear-gradient(to right, #eff6ff, #dbeafe);
+        box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+    }
+    .opcao-label.selecionada .opcao-letra {
+        background: #3b82f6;
+        color: white;
+        border-color: #3b82f6;
+    }
+    .questao-card {
+        transition: all 0.3s ease;
+    }
+    .questao-card.ativa {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    .questao-card.inativa {
+        opacity: 0.4;
+        transform: scale(0.98);
+        pointer-events: none;
+    }
+    #progress-bar-inner {
+        transition: width 0.4s ease;
+    }
+    @keyframes pulse-blue {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.4); }
+        50% { box-shadow: 0 0 0 8px rgba(59,130,246,0); }
+    }
+    .opcao-label.selecionada {
+        animation: pulse-blue 0.3s ease;
+    }
+</style>
+
+<div class="max-w-3xl mx-auto pt-4 pb-32">
+
+    <!-- Header -->
+    <div class="mb-6">
+        <a href="/aluno/exercicios" class="text-slate-400 hover:text-slate-600 text-sm font-medium flex items-center gap-1 mb-4 w-fit transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+            Atividades
+        </a>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">{{ exercicio.titulo }}</h1>
+                <p class="text-slate-500 text-sm mt-1 flex items-center gap-2">
+                    <span>{{ questoes|length }} questões</span>
+                    {% if exercicio.disciplina %}
+                    <span class="text-slate-300">•</span>
+                    <span class="text-blue-600 font-semibold">{{ exercicio.disciplina.nome }}</span>
+                    {% endif %}
+                    {% if exercicio.vale_pontos %}
+                    <span class="text-slate-300">•</span>
+                    <span class="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">🏆 Vale nota</span>
+                    {% else %}
+                    <span class="text-slate-300">•</span>
+                    <span class="bg-indigo-50 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">🎯 Treino</span>
+                    {% endif %}
+                </p>
+            </div>
+            <!-- Timer display -->
+            <div id="timer-display" class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2 shadow-sm shrink-0">
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span id="timer-text" class="text-sm font-bold text-slate-700 tabular-nums">00:00</span>
+            </div>
+        </div>
+
+        <!-- Barra de progresso -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Progresso</span>
+                <span id="progress-text" class="text-xs font-bold text-blue-600">0 / {{ questoes|length }} respondidas</span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                <div id="progress-bar-inner" class="h-2.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600" style="width: 0%"></div>
+            </div>
+            <!-- Bolinhas das questões -->
+            <div class="flex gap-1.5 mt-3 flex-wrap">
+                {% for q in questoes %}
+                <button type="button" onclick="scrollToQuestao({{ loop.index0 }})"
+                    class="questao-bolinha w-7 h-7 rounded-full text-xs font-bold border-2 transition-all
+                    border-slate-200 bg-white text-slate-400 hover:border-blue-400 hover:text-blue-600"
+                    id="bolinha-{{ loop.index0 }}">
+                    {{ loop.index }}
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulário de questões -->
+    <form method="POST" id="form-exercicio" class="space-y-5">
+        {% for q in questoes %}
+        {% set q_idx = loop.index0 %}
+        <div class="questao-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+             id="questao-{{ q_idx }}" data-index="{{ q_idx }}">
+
+            <!-- Cabeçalho da questão -->
+            <div class="px-6 pt-5 pb-4 border-b border-slate-100">
+                <div class="flex items-start gap-3">
+                    <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-slate-900 text-white text-sm font-bold flex items-center justify-center">{{ loop.index }}</span>
+                    <p class="text-base font-semibold text-slate-900 leading-relaxed pt-1">{{ q.pergunta }}</p>
+                </div>
+            </div>
+
+            <!-- Opções -->
+            <div class="p-4 space-y-2.5">
+                {% if q.tipo == 'aberta' %}
+                    <textarea name="q_{{ q_idx }}_texto" rows="4" required placeholder="Digite sua resposta aqui..." 
+                              oninput="responderAberta({{ q_idx }})"
+                              class="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl text-sm outline-none focus:border-blue-500 focus:bg-white text-slate-800 transition-colors"></textarea>
+                {% else %}
+                    {% for opcao in q.opcoes %}
+                    <label class="opcao-label flex items-center gap-3.5 p-4 rounded-xl border-2 border-slate-100 cursor-pointer bg-slate-50/50"
+                           id="label-{{ q_idx }}-{{ loop.index0 }}"
+                           onclick="selecionarOpcao({{ q_idx }}, {{ loop.index0 }}, this)">
+                        <input type="radio" name="q_{{ q_idx }}" value="{{ loop.index0 }}" required
+                               class="sr-only" id="q{{ q_idx }}_op{{ loop.index0 }}">
+                        <span class="opcao-letra flex-shrink-0 w-8 h-8 rounded-lg bg-white flex items-center justify-center text-xs font-bold text-slate-500 border-2 border-slate-200 transition-all">
+                            {{ ['A','B','C','D'][loop.index0] }}
+                        </span>
+                        <span class="text-sm font-medium text-slate-700 leading-snug">{{ opcao }}</span>
+                    </label>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </form>
+</div>
+
+<!-- Sticky Footer -->
+<div class="fixed bottom-0 left-0 right-0 z-40 bg-white/90 backdrop-blur-md border-t border-slate-200 shadow-xl">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2">
+            <div class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></div>
+            <span class="text-sm text-slate-600 font-medium">
+                <span id="footer-respondidas" class="font-bold text-slate-900">0</span>
+                de {{ questoes|length }} respondidas
+            </span>
+        </div>
+        <button type="button" id="btn-submit"
+            onclick="confirmarEnvio()"
+            class="bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3 px-8 rounded-xl shadow-lg transition-all flex items-center gap-2 text-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            Enviar Respostas
+        </button>
+    </div>
+</div>
+
+<!-- Modal de confirmação -->
+<div id="modal-confirmar" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full text-center">
+        <div class="w-16 h-16 mx-auto mb-4 bg-blue-50 rounded-2xl flex items-center justify-center text-3xl">📋</div>
+        <h3 class="text-xl font-bold text-slate-900 mb-2">Enviar respostas?</h3>
+        <p class="text-slate-500 text-sm mb-6" id="modal-msg">Você respondeu todas as questões. Tem certeza que quer enviar?</p>
+        <div class="flex gap-3">
+            <button onclick="document.getElementById('modal-confirmar').classList.add('hidden')"
+                class="flex-1 py-3 px-4 rounded-xl border-2 border-slate-200 font-semibold text-slate-600 hover:bg-slate-50 transition-colors text-sm">
+                Revisar
+            </button>
+            <button onclick="document.getElementById('form-exercicio').submit()"
+                class="flex-1 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 font-bold text-white transition-colors text-sm flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                Confirmar
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+const totalQuestoes = {{ questoes|length }};
+const respondidas = new Set();
+let segundos = 0;
+
+// Timer
+const timerInterval = setInterval(() => {
+    segundos++;
+    const m = String(Math.floor(segundos / 60)).padStart(2, '0');
+    const s = String(segundos % 60).padStart(2, '0');
+    document.getElementById('timer-text').textContent = `${m}:${s}`;
+}, 1000);
+
+function responderAberta(qIdx) {
+    const bolinha = document.getElementById(`bolinha-${qIdx}`);
+    bolinha.classList.remove('border-slate-200', 'bg-white', 'text-slate-400');
+    bolinha.classList.add('border-blue-500', 'bg-blue-500', 'text-white');
+    respondidas.add(qIdx);
+    atualizarProgresso();
+}
+function selecionarOpcao(qIdx, opIdx, labelEl) {
+    // Desmarcar labels anteriores desta questão
+    document.querySelectorAll(`[id^="label-${qIdx}-"]`).forEach(l => l.classList.remove('selecionada'));
+    // Marcar a selecionada
+    labelEl.classList.add('selecionada');
+    // Marcar o radio input
+    document.getElementById(`q${qIdx}_op${opIdx}`).checked = true;
+    // Atualizar bolinha
+    const bolinha = document.getElementById(`bolinha-${qIdx}`);
+    bolinha.classList.remove('border-slate-200', 'bg-white', 'text-slate-400');
+    bolinha.classList.add('border-blue-500', 'bg-blue-500', 'text-white');
+    // Atualizar progresso
+    respondidas.add(qIdx);
+    atualizarProgresso();
+}
+
+function atualizarProgresso() {
+    const count = respondidas.size;
+    const pct = (count / totalQuestoes) * 100;
+    document.getElementById('progress-bar-inner').style.width = pct + '%';
+    document.getElementById('progress-text').textContent = `${count} / ${totalQuestoes} respondidas`;
+    document.getElementById('footer-respondidas').textContent = count;
+    // Piscar verde quando completo
+    if (count === totalQuestoes) {
+        document.getElementById('footer-respondidas').classList.add('text-emerald-600');
+        document.querySelector('#footer-respondidas').parentElement.querySelector('.bg-amber-400')?.classList.replace('bg-amber-400', 'bg-emerald-500');
+    }
+}
+
+function scrollToQuestao(idx) {
+    document.getElementById(`questao-${idx}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function confirmarEnvio() {
+    const nResp = respondidas.size;
+    const naoResp = totalQuestoes - nResp;
+    const msg = naoResp > 0
+        ? `Atenção: você ainda tem ${naoResp} questão(ões) sem resposta. Deseja enviar mesmo assim?`
+        : `Você respondeu todas as ${totalQuestoes} questões. Pronto para enviar?`;
+    document.getElementById('modal-msg').textContent = msg;
+    document.getElementById('modal-confirmar').classList.remove('hidden');
+}
+
+// Parar timer ao submeter
+document.getElementById('form-exercicio').addEventListener('submit', () => {
+    clearInterval(timerInterval);
+});
+</script>
+{% endblock %}

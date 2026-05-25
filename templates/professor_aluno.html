@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Perfil de {{ aluno.nome }} - EduK.AI{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+            <a href="{{ url_for('professor') }}" class="text-gray-500 hover:text-gray-700">
+                <i class="fas fa-arrow-left text-xl"></i>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">{{ aluno.nome }}</h1>
+                <p class="text-sm text-gray-500">{{ turma.nome if turma else 'Sem Turma' }} | {{ aluno.email }}</p>
+            </div>
+        </div>
+        <div class="text-right">
+            <span class="block text-sm text-gray-500">Média Geral</span>
+            <span class="text-3xl font-bold {% if media_geral >= 8 %}text-green-600{% elif media_geral >= 6 %}text-yellow-600{% else %}text-red-600{% endif %}">
+                {{ media_geral }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Estatísticas Rápidas -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center space-x-4">
+            <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center text-xl">
+                <i class="fas fa-fire"></i>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500">Ofensiva</p>
+                <p class="text-xl font-bold">{{ aluno.ofensiva }} dias</p>
+            </div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center space-x-4">
+            <div class="w-12 h-12 bg-yellow-100 text-yellow-600 rounded-lg flex items-center justify-center text-xl">
+                <i class="fas fa-coins"></i>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500">{{ config.nome_pontos }}</p>
+                <p class="text-xl font-bold">{{ aluno.pontos }}</p>
+            </div>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center space-x-4">
+            <div class="w-12 h-12 bg-purple-100 text-purple-600 rounded-lg flex items-center justify-center text-xl">
+                <i class="fas fa-tasks"></i>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500">Exercícios Resolvidos</p>
+                <p class="text-xl font-bold">{{ resps|length }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Histórico de Atividades -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-lg font-bold text-gray-800 mb-4">Histórico de Atividades Recentes</h2>
+        {% if resps %}
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-left text-sm whitespace-nowrap">
+                <thead class="uppercase tracking-wider border-b-2 border-gray-200 bg-gray-50 text-gray-600">
+                    <tr>
+                        <th scope="col" class="px-6 py-3">Data</th>
+                        <th scope="col" class="px-6 py-3">Exercício</th>
+                        <th scope="col" class="px-6 py-3">Disciplina / BNCC</th>
+                        <th scope="col" class="px-6 py-3">Nota</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for r in resps %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4">{{ r.data.strftime('%d/%m/%Y') }}</td>
+                        <td class="px-6 py-4">{{ r.exercicio.titulo }}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs">
+                                {{ r.exercicio.disciplina.nome if r.exercicio.disciplina else 'Geral' }}
+                            </span>
+                            {% if r.exercicio.bncc %}
+                            <span class="ml-1 px-2 py-1 bg-blue-50 text-blue-600 rounded text-xs border border-blue-100">
+                                {{ r.exercicio.bncc }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="font-bold {% if r.nota >= 8 %}text-green-600{% elif r.nota >= 6 %}text-yellow-600{% else %}text-red-600{% endif %}">
+                                {{ r.nota }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-gray-500 text-center py-4">Nenhuma atividade registrada ainda.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

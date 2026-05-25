@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto pb-12">
+    
+    <div class="flex justify-between items-center mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Gestão de Prêmios</h1>
+            <p class="text-slate-500 mt-1">Configure recompensas para as melhores Turmas e Alunos na Liga de Estudos.</p>
+        </div>
+        <button onclick="document.getElementById('modal-novo-premio').classList.remove('hidden')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl shadow-sm transition-all flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            Novo Prêmio
+        </button>
+    </div>
+
+    <!-- Tabela de Prêmios Ativos -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <table class="w-full text-left">
+            <thead class="bg-slate-50/50 border-b border-slate-100 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <tr>
+                    <th class="px-6 py-4">Prêmio</th>
+                    <th class="px-6 py-4">Tipo</th>
+                    <th class="px-6 py-4">Período</th>
+                    <th class="px-6 py-4 text-right">Ações</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for premio in premios %}
+                <tr class="hover:bg-slate-50 transition-colors group">
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-4">
+                            {% if premio.imagem_url %}
+                                <img src="{{ premio.imagem_url }}" class="w-12 h-12 rounded-lg object-cover border border-slate-200">
+                            {% else %}
+                                <div class="w-12 h-12 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-500 text-xl">
+                                    🎁
+                                </div>
+                            {% endif %}
+                            <div>
+                                <p class="font-bold text-slate-800">{{ premio.titulo }}</p>
+                                <p class="text-sm text-slate-500 line-clamp-1">{{ premio.descricao }}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide border {% if premio.tipo == 'aluno' %}bg-emerald-50 text-emerald-700 border-emerald-200{% else %}bg-blue-50 text-blue-700 border-blue-200{% endif %}">
+                            {{ '👨‍🎓 Aluno' if premio.tipo == 'aluno' else '📚 Turma' }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="font-medium text-slate-600">{{ premio.periodo }}</span>
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <form action="/diretoria/premios/excluir/{{ premio.id }}" method="POST" onsubmit="return confirm('Tem certeza que deseja excluir este prêmio?');">
+                            <button type="submit" class="text-slate-400 hover:text-rose-500 p-2 transition-colors" title="Excluir">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="px-6 py-12 text-center text-slate-500">
+                        <div class="text-4xl mb-3 opacity-50">🏆</div>
+                        <p class="font-semibold text-slate-700">Nenhum prêmio cadastrado</p>
+                        <p class="text-sm">Incentive seus alunos adicionando prêmios para os melhores na Liga.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Novo Prêmio -->
+<div id="modal-novo-premio" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl overflow-hidden animate-slide-up">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+            <h3 class="text-lg font-bold text-slate-900">Novo Prêmio</h3>
+            <button onclick="document.getElementById('modal-novo-premio').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        
+        <form action="/diretoria/premios" method="POST" class="p-6 space-y-5">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Título do Prêmio</label>
+                <input type="text" name="titulo" required placeholder="Ex: 2 Ingressos para o Cinema" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+            </div>
+            
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Descrição Curta (Opcional)</label>
+                <textarea name="descricao" rows="2" placeholder="Descreva os requisitos ou o que o prêmio inclui..." class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all resize-none"></textarea>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Destinado para</label>
+                    <select name="tipo" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none cursor-pointer">
+                        <option value="aluno">Aluno (Top 1 na Liga)</option>
+                        <option value="turma">Turma (Melhor média)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Período de Avaliação</label>
+                    <select name="periodo" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none cursor-pointer">
+                        <option value="Mensal">Mensal</option>
+                        <option value="Bimestral">Bimestral</option>
+                        <option value="Trimestral">Trimestral</option>
+                        <option value="Semestral">Semestral</option>
+                        <option value="Anual">Anual</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1.5">URL da Imagem (Opcional)</label>
+                <input type="url" name="imagem_url" placeholder="https://link-da-imagem.com/foto.jpg" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all">
+            </div>
+            
+            <div class="pt-2">
+                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-4 rounded-xl shadow-sm transition-all">
+                    Salvar Prêmio
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.animate-slide-up { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+{% endblock %}

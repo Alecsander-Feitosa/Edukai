@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-8 pb-10">
+    
+    <div class="mb-8">
+        <a href="/dashboard/professor" class="text-slate-500 hover:text-slate-700 text-sm font-medium flex items-center gap-1 mb-4">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+            Voltar ao Portal
+        </a>
+        <h1 class="text-3xl font-bold text-slate-900 tracking-tight">{{ exercicio.titulo }}</h1>
+        <p class="text-slate-500 mt-1">{{ exercicio.disciplina.nome if exercicio.disciplina else '' }} • {{ exercicio.turma.nome if exercicio.turma else '' }} • {{ respostas|length }} respostas recebidas</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-2">Total de Respostas</p>
+            <p class="text-4xl font-bold text-slate-900">{{ respostas|length }}</p>
+            <p class="text-slate-400 text-xs mt-2">de {{ exercicio.turma.total_alunos if exercicio.turma else 0 }} alunos</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-2">Média da Turma</p>
+            {% set notas = respostas|map(attribute='nota')|list %}
+            {% if notas %}
+            <p class="text-4xl font-bold {% if (notas|sum / notas|length) >= 7 %}text-emerald-600{% elif (notas|sum / notas|length) >= 5 %}text-amber-600{% else %}text-rose-600{% endif %}">{{ "%.1f"|format(notas|sum / notas|length) }}</p>
+            {% else %}
+            <p class="text-4xl font-bold text-slate-400">—</p>
+            {% endif %}
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-2">Taxa de Aprovação</p>
+            {% set aprovados = respostas|selectattr('nota', 'ge', 6)|list|length %}
+            <p class="text-4xl font-bold text-slate-900">{{ ((aprovados / respostas|length * 100)|round|int if respostas else 0) }}%</p>
+            <p class="text-slate-400 text-xs mt-2">nota ≥ 6.0</p>
+        </div>
+    </div>
+
+    <!-- Respostas dos Alunos -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-200 bg-slate-50/50">
+            <h3 class="text-lg font-bold text-slate-900">Respostas Individuais</h3>
+            <p class="text-slate-500 text-sm mt-1">Resultado de cada aluno neste exercício.</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead class="bg-white text-slate-500 text-xs font-semibold uppercase border-b border-slate-200">
+                    <tr>
+                        <th class="px-6 py-4">Aluno</th>
+                        <th class="px-6 py-4">Acertos</th>
+                        <th class="px-6 py-4">Nota</th>
+                        <th class="px-6 py-4">Data</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for r in respostas %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-600 border border-slate-200">{{ r.aluno.nome[:2].upper() }}</div>
+                                <span class="font-semibold text-slate-800 text-sm">{{ r.aluno.nome }}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-sm font-medium text-slate-600">{{ r.acertos }}/{{ r.total }}</td>
+                        <td class="px-6 py-4">
+                            <span class="font-bold text-sm {% if r.nota >= 7 %}text-emerald-600{% elif r.nota >= 5 %}text-amber-600{% else %}text-rose-600{% endif %}">{{ "%.1f"|format(r.nota) }}</span>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-500">{{ r.data.strftime('%d/%m/%Y %H:%M') if r.data else '—' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="px-6 py-10 text-center text-slate-500">Nenhuma resposta recebida ainda.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
